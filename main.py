@@ -69,6 +69,7 @@ def _propagate(grid, rc, cc, n):
     # set, when a sibling line completed (duplicate rule), or at the start.
     queue = deque()
     in_q = [[False] * n, [False] * n]  # [rows, cols]
+    done = [[-1] * n, [-1] * n]  # completed line pattern, -1 = not complete
 
     def enqueue(is_col, idx):
         if not in_q[is_col][idx]:
@@ -99,16 +100,13 @@ def _propagate(grid, rc, cc, n):
                 if pat not in cands:
                     return False
                 cc[idx] = [pat]
-                # Duplicate check against other completed columns.
+                if done[1][idx] < 0:
+                    done[1][idx] = pat
                 for j2 in range(n):
-                    if j2 != idx and all(grid[i2][j2] != -1 for i2 in range(n)) \
-                            and _pattern_of([grid[i2][j2] for i2 in range(n)], n) == pat:
+                    if j2 != idx and done[1][j2] == pat:
                         return False
                 continue
-            used = set()
-            for j2 in range(n):
-                if j2 != idx and all(grid[i2][j2] != -1 for i2 in range(n)):
-                    used.add(_pattern_of([grid[i2][j2] for i2 in range(n)], n))
+            used = {done[1][j2] for j2 in range(n) if j2 != idx and done[1][j2] >= 0}
             new = _filter(cands, k1, k0, used)
             if not new:
                 return False
@@ -145,15 +143,13 @@ def _propagate(grid, rc, cc, n):
                 if pat not in cands:
                     return False
                 rc[idx] = [pat]
+                if done[0][idx] < 0:
+                    done[0][idx] = pat
                 for i2 in range(n):
-                    if i2 != idx and -1 not in grid[i2] \
-                            and _pattern_of(grid[i2], n) == pat:
+                    if i2 != idx and done[0][i2] == pat:
                         return False
                 continue
-            used = set()
-            for i2 in range(n):
-                if i2 != idx and -1 not in grid[i2]:
-                    used.add(_pattern_of(grid[i2], n))
+            used = {done[0][i2] for i2 in range(n) if i2 != idx and done[0][i2] >= 0}
             new = _filter(cands, k1, k0, used)
             if not new:
                 return False
